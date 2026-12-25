@@ -2,9 +2,11 @@
 
 import { addDays, format, startOfWeek } from 'date-fns';
 import { ko } from 'date-fns/locale';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 
+import { resolveInitialDate } from '@/entities/mylogs';
 import { useGetMyLogs, WEEKDAYS } from '@/features/mylogs';
+import { ROUTES } from '@/shared/config/routes';
 import { cn } from '@/shared/utils/cn';
 import { DaylogCards } from '@/widgets/mylogs';
 
@@ -19,8 +21,17 @@ interface DaylogPageProps {
 }
 
 export const DaylogPage = ({ initialDate }: DaylogPageProps) => {
-  // 첫 진입시에만 쿼리 파라미터 날짜 세팅 후 내부에서 날짜 이동은 상태로 관리
-  const [date, setDate] = useState(initialDate);
+  const searchParams = useSearchParams();
+  const date = resolveInitialDate(searchParams.get('date'), initialDate);
+
+  // 페이지를 다시 불러오지 않고 URL만 교체해 애니메이션과 뒤로가기 동작을 유지
+  const handleDateChange = (nextDate: string) => {
+    window.history.replaceState(
+      null,
+      '',
+      `${ROUTES.MYLOG_DETAIL}?date=${nextDate}`,
+    );
+  };
 
   const month = date.slice(0, 7);
   const { data: mylogs, isPending } = useGetMyLogs(month);
@@ -82,7 +93,7 @@ export const DaylogPage = ({ initialDate }: DaylogPageProps) => {
                   {hasLog ? (
                     <button
                       className={itemClassName}
-                      onClick={() => setDate(dayStr)}
+                      onClick={() => handleDateChange(dayStr)}
                     >
                       {content}
                     </button>
